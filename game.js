@@ -143,10 +143,7 @@ camera.rotation.order = 'YXZ';
 scene.add(camera);
 camera.position.set(player.pos.x, player.pos.y + EYE_HEIGHT, player.pos.z);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
+let renderer = null;
 
 scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x6a7f55, 1.3));
 const sun = new THREE.DirectionalLight(0xffffff, 2.1);
@@ -221,23 +218,19 @@ function updatePlayer(dt) {
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
   const rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
   let mx = 0, mz = 0;
-  if (locked) {
-    if (keys.has('KeyW')) { mx += fx; mz += fz; }
-    if (keys.has('KeyS')) { mx -= fx; mz -= fz; }
-    if (keys.has('KeyD')) { mx += rx; mz += rz; }
-    if (keys.has('KeyA')) { mx -= rx; mz -= rz; }
-  }
+  if (keys.has('KeyW')) { mx += fx; mz += fz; }
+  if (keys.has('KeyS')) { mx -= fx; mz -= fz; }
+  if (keys.has('KeyD')) { mx += rx; mz += rz; }
+  if (keys.has('KeyA')) { mx -= rx; mz -= rz; }
   const ml = Math.hypot(mx, mz), speed = WALK_SPEED;
   const tx = ml ? (mx / ml) * speed : 0, tz = ml ? (mz / ml) * speed : 0;
   const k = Math.min(1, 14 * dt);
   player.vel.x += (tx - player.vel.x) * k;
   player.vel.z += (tz - player.vel.z) * k;
-  if (locked) {
-    const nx = player.pos.x + player.vel.x * dt;
-    if (!blocked(nx, player.pos.z)) player.pos.x = nx; else player.vel.x = 0;
-    const nz = player.pos.z + player.vel.z * dt;
-    if (!blocked(player.pos.x, nz)) player.pos.z = nz; else player.vel.z = 0;
-  }
+  const nx = player.pos.x + player.vel.x * dt;
+  if (!blocked(nx, player.pos.z)) player.pos.x = nx; else player.vel.x = 0;
+  const nz = player.pos.z + player.vel.z * dt;
+  if (!blocked(player.pos.x, nz)) player.pos.z = nz; else player.vel.z = 0;
   player.pos.y = terrainHeight(player.pos.x, player.pos.z);
   camera.position.set(player.pos.x, player.pos.y + EYE_HEIGHT, player.pos.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
@@ -398,12 +391,20 @@ function showDown(msg) {
   $('down').hidden = false; $('downMsg').textContent = msg; $('retryBtn').disabled = false;
 }
 
+function startRenderer() {
+  if (renderer) return;
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+  renderer.domElement.addEventListener('mousedown', () => {
+    if (state === 'play' && !locked) renderer.domElement.requestPointerLock();
+  });
+}
+
 // ---------------------------------------------------------------- input
 document.addEventListener('keydown', (e) => { keys.add(e.code); });
 document.addEventListener('keyup', (e) => keys.delete(e.code));
-renderer.domElement.addEventListener('mousedown', () => {
-  if (state === 'play' && !locked) renderer.domElement.requestPointerLock();
-});
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
   if (locked) $('pause').hidden = true;
@@ -418,7 +419,7 @@ document.addEventListener('mousemove', (e) => {
 $('pause').addEventListener('click', () => { if (state === 'play') renderer.domElement.requestPointerLock(); });
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  if (renderer) renderer.setSize(innerWidth, innerHeight);
 });
 
 const savedName = localStorage.getItem('lp3d-name') || '';
@@ -426,7 +427,7 @@ const randomName = 'Walker' + Math.floor(100 + Math.random() * 900);
 $('nameInput').value = savedName || randomName;
 $('playBtn').onclick = () => {
   const name = $('nameInput').value.trim().slice(0, 20) || randomName;
-  localStorage.setItem('lp3d-name', name); connect(name);
+  localStorage.setItem('lp3d-name', name); startRenderer(); connect(name);
 };
 $('retryBtn').onclick = () => connect(playerName);
 
@@ -453,9 +454,8 @@ function animate() {
   }
   if (players.size) updateAvatars(dt);
   skyDome.position.copy(camera.position);
-  renderer.render(scene, camera);
+  if (renderer) renderer.render(scene, camera);
 }
-animate();
 
 // ---------------------------------------------------------------- test hook
 window.__lp3d = {
@@ -467,3 +467,5 @@ window.__lp3d = {
   get trees() { return trees.length; },
   heightAt: terrainHeight,
 };
+
+animate();
