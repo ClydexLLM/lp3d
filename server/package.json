@@ -1,0 +1,7 @@
+{
+  "name": "lp3d-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.mjs", "static": "node static.mjs" },
+  "dependencies": { "ws": "^8.18.0" }
+}

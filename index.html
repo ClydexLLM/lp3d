@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LP3D — multiplayer forest</title>
+<meta name="description" content="A tiny first-person multiplayer forest. Walk around together in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%236f8f55'/%3E%3Crect x='2' y='2' width='5' height='5' fill='%236f4e2d'/%3E%3Crect x='9' y='9' width='5' height='5' fill='%2347823a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="menu">
+  <div class="card">
+    <h1>LP3D</h1>
+    <p class="tag">a tiny shared forest</p>
+    <label>Your name
+      <input id="nameInput" maxlength="20" autocomplete="off">
+    </label>
+    <button id="playBtn" class="primary">Enter forest</button>
+    <div id="menuStatus" class="status"></div>
+    <div id="menuError" class="error"></div>
+    <p class="foot">One shared world. No account needed. WASD + mouse look.</p>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <span id="online"></span>
+  <span id="playerList"></span>
+</div>
+<div id="pause" hidden><div class="centered"><span id="pauseMsg">Click to play</span></div></div>
+<div id="down" hidden><div class="centered"><span id="downMsg"></span><button id="retryBtn">Retry</button></div></div>
+<div id="hint" hidden>WASD move · Mouse look · Esc release cursor</div>
+
+<script>
+  async function loadLp3d() { await import('./game.js?v=1'); }
+  loadLp3d();
+</script>
+</body>
+</html>
